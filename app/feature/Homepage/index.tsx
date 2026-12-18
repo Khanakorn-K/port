@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { ArrowDown, ArrowUp, ArrowUpRight, Plus } from "lucide-react";
 import { FaGithub, FaLinkedinIn, FaMediumM } from "react-icons/fa";
-import { Portrait, Sound } from "./components/HeroEffects";
+import { DinoGame, Sound } from "./components/HeroEffects";
 
 const projects = [
   {
@@ -80,7 +80,7 @@ export default function IndexHomepage() {
   return (
     <main>
       <section className="hero" id="home">
-        <Portrait />
+        <DinoGame />
         <div className="intro">
           <p className="role">BACKEND &amp; FULL-STACK DEVELOPER</p>
           <h1>

@@ -1,35 +1,21 @@
 "use client";
-import Image from "next/image";
 import { useRef, useEffect, useState } from "react";
-import {
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
-} from "framer-motion";
 
-export function Portrait() {
-  const position = useMotionValue(0);
-  const x = useSpring(position, { stiffness: 55, damping: 18 });
-  const { scrollY } = useScroll();
-  const y = useTransform(scrollY, [0, 1000], [0, 170]);
-  const scale = useTransform(scrollY, [0, 900], [1, 1.24]);
-  const reduced = useReducedMotion();
+export function DinoGame() {
   useEffect(() => {
-    if (reduced) return;
-    const move = (e: PointerEvent) => {
-      if (e.pointerType === "mouse")
-        position.set((e.clientX / window.innerWidth - 0.5) * 30);
-    };
-    window.addEventListener("pointermove", move);
-    return () => window.removeEventListener("pointermove", move);
-  }, [position, reduced]);
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/dino-sw.js").catch(() => {
+        // The embedded game still works when offline storage is disabled.
+      });
+    }
+  }, []);
+
   return (
-    <motion.div aria-hidden className="portrait" style={{ x, y, scale }}>
-      <Image priority unoptimized fill src="/chrome.webp" alt="" />
-    </motion.div>
+    <iframe
+      className="dino"
+      src="/dino.html"
+      title="Dino Run — press Space, Arrow Up or tap to jump"
+    />
   );
 }
 

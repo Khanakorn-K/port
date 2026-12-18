@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dino Run</title>
+  <style>
+    body {
+      margin: 0;
+      background: #000;
+      display: grid;
+      place-items: center;
+      height: 100svh;
+    }
+    button {
+      position: relative;
+      width: min(100vw, 166.666svh, 900px);
+      background: none;
+      color: #d0bdff;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      touch-action: manipulation;
+      font: clamp(11px, 2.5vw, 18px) monospace;
+      letter-spacing: 0.1em;
+    }
+    button:focus-visible {
+      outline: 1px dashed currentColor;
+      outline-offset: -1px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      image-rendering: pixelated;
+    }
+    span {
+      position: absolute;
+      left: 2%;
+      top: 4%;
+    }
+    #score {
+      right: 2%;
+      left: auto;
+      color: white;
+    }
+    #hint {
+      top: 87%;
+      width: 96%;
+    }
+  </style>
+  <button
+    aria-label="Dino Run. Press Space, Arrow Up or tap to start and jump."
+  >
+    <canvas width="320" height="192"></canvas>
+    <span id="best"></span><span id="score"></span>
+    <span id="hint" aria-live="polite"></span>
+  </button>
+  <script>
+    const button = document.querySelector("button");
+    const ctx = document.querySelector("canvas").getContext("2d");
+    const hint = document.querySelector("#hint");
+    const score = document.querySelector("#score");
+    const best = document.querySelector("#best");
+    const digits = (n) => String(n).padStart(5, "0");
+    let record = 0;
+    try {
+      record = Number(localStorage.getItem("dino-best")) || 0;
+    } catch {}
+    let running = false,
+      distance = 0,
+      height = 0,
+      velocity = 0,
+      last = 0;
+    let rocks = [234];
+    const ground = 143;
+    const sprite = [
+      "......v..v..........",
+      "....v.vvvvv.v..www..",
+      "....vvvvvvvvv.wwwww.",
+      "..v.vvwwwwwvv.wwbww.",
+      "..vvwwwwwwwwwwwwwwww",
+      "v.vwwwwwwwwwwwwwwwww",
+      "vvwwwpwwwpwwwwwww...",
+      ".wwwwwwwwwwwwww.....",
+      "...wwwwppppwww......",
+      ".....pppppppp.......",
+    ];
+    const palette = { v: "#a580ff", w: "#f3eeff", p: "#cbb6ff", b: "#160e24" };
+    function rect(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), w, h);
+    }
+    function landscape() {
+      const glow = ctx.createRadialGradient(215, 95, 0, 215, 95, 102);
+      glow.addColorStop(0, "#482478");
+      glow.addColorStop(1, "#000");
+      rect(0, 0, 320, 192, glow);
+      for (let i = 1; i < 55; i++) {
+        const x = (i * 137) % 320,
+          y = 28 + ((i * i * 17) % 91);
+        rect(x, y, 1, 1, "#9984bc");
+        if (i % 9 === 0) {
+          rect(x - 2, y, 5, 1, "#cfbaff");
+          rect(x, y - 2, 1, 5, "#cfbaff");
+        }
+      }
+      for (let y = -28; y <= 28; y += 2) {
+        const r = 2 * Math.round(Math.sqrt(784 - y * y) / 2);
+        if (y < 10 || y % 6)
+          rect(215 - r, 78 + y, r * 2, 2, y < 0 ? "#e1cfff" : "#bb91ff");
+      }
+      for (let layer = 0; layer < 2; layer++) {
+        for (let x = 0; x < 320; x += 2) {
+          const t = x + distance * (layer + 1) * 0.12 + layer * 87;
+          const ridge =
+            Math.abs((t % 110) - 55) * 0.65 +
+            Math.sin(t * 0.14) * 4 +
+            Math.sin(t * 0.33) * 2;
+          const h = Math.round(ridge / 2) * 2 + 19 - layer * 16;
+          rect(x, ground - h, 2, h, layer ? "#120c20" : "#2b1b45");
+        }
+      }
+      rect(0, ground, 320, 2, "#bda3fe");
+      for (let i = 0; i < 42; i++)
+        rect(
+          320 - ((i * 71 + distance) % 320),
+          147 + ((i * i) % 11),
+          2 + (i % 5),
+          1,
+          "#59467e",
+        );
+    }
+    function draw() {
+      landscape();
+      for (const x of rocks) {
+        for (let i = 0; i < 9; i++) {
+          const h = i < 5 ? 20 - Math.abs(i - 2) * 4 : 14 - Math.abs(i - 6) * 3;
+          rect(
+            x + i * 2,
+            ground - h,
+            2,
+            h,
+            i === 2 || i === 6
+              ? "#fff1df"
+              : i < 2 || i === 5
+                ? "#ffc6ac"
+                : "#f27e91",
+          );
+        }
+      }
+      const y = ground - 24 - height;
+      sprite.forEach((line, row) =>
+        [...line].forEach((pixel, col) => {
+          if (palette[pixel])
+            rect(30 + col * 2, y + row * 2, 2, 2, palette[pixel]);
+        }),
+      );
+      const step = height ? 0 : Math.floor(distance / 18) % 2;
+      rect(42, y + 20, 5, step ? 2 : 4, palette.w);
+      rect(52, y + 20, 5, step || !running ? 4 : 2, palette.w);
+      score.textContent = digits(Math.floor(distance / 10));
+      best.textContent = "HI " + digits(record);
+    }
+    function tick(now) {
+      const dt = Math.min((now - last) / 1000, 0.04);
+      last = now;
+      const dx = dt * Math.min(280, 150 + distance / 100);
+      distance += dx;
+      height = Math.max(0, height + velocity * dt - 500 * dt * dt);
+      velocity = height ? velocity - 1000 * dt : 0;
+      rocks = rocks.map((x) => x - dx).filter((x) => x > -18);
+      const tail = rocks[rocks.length - 1];
+      if (tail < 120) rocks.push(tail + 230 + Math.random() * 90);
+      if (rocks.some((x) => x < 65 && x + 16 > 39 && height < 17)) {
+        running = false;
+        record = Math.max(record, Math.floor(distance / 10));
+        try {
+          localStorage.setItem("dino-best", record);
+        } catch {}
+        hint.textContent = "GAME OVER · TAP / SPACE TO RETRY";
+      } else requestAnimationFrame(tick);
+      draw();
+    }
+    function jump() {
+      if (!running) {
+        distance = height = 0;
+        rocks = [234];
+        running = true;
+        hint.textContent = "";
+        last = performance.now();
+        requestAnimationFrame(tick);
+      }
+      if (!height) velocity = 325;
+    }
+    function key(event) {
+      if (
+        event.defaultPrevented ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        !["Space", "ArrowUp"].includes(event.code)
+      )
+        return;
+      if (
+        event.target !== button &&
+        event.target !== event.target.ownerDocument?.body
+      )
+        return;
+      if (window.frameElement) {
+        const box = window.frameElement.getBoundingClientRect();
+        if (
+          box.bottom < box.height / 2 ||
+          box.top + box.height / 2 > parent.innerHeight
+        )
+          return;
+      }
+      event.preventDefault();
+      if (!event.repeat) jump();
+    }
+    button.addEventListener("click", jump);
+    window.addEventListener("keydown", key);
+    if (window.frameElement) {
+      const controller = new AbortController();
+      parent.addEventListener("keydown", key, { signal: controller.signal });
+      window.addEventListener("pagehide", () => controller.abort());
+    }
+    hint.textContent = matchMedia("(pointer: coarse)").matches
+      ? "▶ TAP TO JUMP"
+      : "▶ SPACE / CLICK TO JUMP";
+    draw();
+  </script>
+</html>
