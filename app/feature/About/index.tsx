@@ -1,9 +1,9 @@
 import { CV, Socials } from "../Homepage";
-import { Portrait } from "../Homepage/components/HeroEffects";
+import { DinoGame } from "../Homepage/components/HeroEffects";
 export default function IndexAbout() {
   return (
     <main className="hero about">
-      <Portrait />
+      <DinoGame />
       <div className="intro">
         <h1>
           Hi, I’m Khanakorn.<span>Call me Beer.</span>

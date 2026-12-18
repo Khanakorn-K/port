@@ -97,23 +97,12 @@ footer {
   overflow: hidden;
   padding: 115px var(--edge);
 }
-.portrait {
+.dino {
   position: absolute;
-  width: 58vw;
-  aspect-ratio: 1122/1402;
-  left: 44.5vw;
-  top: calc(50% - 35vw);
-  z-index: -1;
-}
-.portrait img {
-  animation: arrive 1.5s cubic-bezier(0.15, 0.7, 0.2, 1);
-  mask-image: linear-gradient(90deg, transparent, black 6%);
-}
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translateX(5%) scale(1.08);
-  }
+  right: var(--edge);
+  width: 42vw;
+  aspect-ratio: 5 / 3;
+  border: 0;
 }
 @keyframes rise {
   from {
@@ -304,13 +293,6 @@ footer {
   width: 38vw;
   margin-top: 2rem;
 }
-@media (max-aspect-ratio: 6/5) and (min-width: 761px) {
-  .portrait {
-    width: 78vw;
-    top: calc(50% - 44vw);
-    left: 44vw;
-  }
-}
 @media (max-width: 760px) {
   html {
     --edge: 5vw;
@@ -332,20 +314,16 @@ footer {
   }
   .hero {
     min-height: max(700px, 100svh);
-    align-items: flex-end;
-    padding: 0 var(--edge) max(110px, 14svh);
+    flex-direction: column;
+    justify-content: space-evenly;
+    align-items: flex-start;
+    gap: 32px;
+    padding: 86px var(--edge) max(110px, 14svh);
   }
-  .portrait {
-    width: min(95vw, 68svh);
-    top: 6svh;
-    left: auto;
-    right: -4vw;
-    height: 55%;
-    mask-image: linear-gradient(black 63%, transparent);
-  }
-  .portrait img {
-    object-fit: cover;
-    object-position: top;
+  .dino {
+    position: static;
+    width: min(100%, 500px);
+    align-self: center;
   }
   .intro {
     position: relative;
@@ -411,18 +389,11 @@ footer {
     width: 90vw;
     margin-top: 18px;
   }
-  .about .portrait {
-    height: 46%;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .portrait {
-    transform: none !important;
-  }
   html {
     scroll-behavior: auto;
   }
-  .portrait img,
   .intro,
   .story,
   .explore:after,
@@ -475,12 +446,6 @@ footer {
   .project {
     grid-template-columns: 1fr;
     gap: 18px;
-  }
-  .about .portrait {
-    height: max(190px, 27svh);
-  }
-  .about {
-    padding-top: max(235px, 33svh);
   }
   .about .intro {
     width: 100%;
